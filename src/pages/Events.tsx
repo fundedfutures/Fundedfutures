@@ -91,18 +91,17 @@ export default function Events() {
     };
   }, [selected]);
 
+  // Shows the poster at its natural proportions: full width, no cropping, no side bars
   const Banner = ({ event, className }: { event: EventItem; className: string }) =>
     event.banner ? (
-      <div className={`${className} bg-forest-green/5 flex items-center justify-center`}>
-        <img
-          src={event.banner}
-          alt={`${event.title} banner`}
-          className="max-w-full max-h-full object-contain"
-          referrerPolicy="no-referrer"
-        />
-      </div>
+      <img
+        src={event.banner}
+        alt={`${event.title} banner`}
+        className={`${className} h-auto block`}
+        referrerPolicy="no-referrer"
+      />
     ) : (
-      <div className={`${className} bg-forest-green/10 flex flex-col items-center justify-center text-forest-green/60 gap-2`}>
+      <div className={`${className} min-h-48 bg-forest-green/10 flex flex-col items-center justify-center text-forest-green/60 gap-2`}>
         <ImageIcon size={32} />
         <span className="text-xs font-medium">Banner coming soon</span>
       </div>
@@ -123,15 +122,15 @@ export default function Events() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {events.map((event) => (
-            <div key={event.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden hover:border-forest-green/30 transition-colors">
+            <div key={event.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden hover:border-forest-green/30 transition-colors flex flex-col">
             <button
               key={event.id}
               type="button"
               data-analytics-action="event_open" onClick={() => setSelected(event)}
-              className="group block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-green"
+              className="group block w-full text-left flex-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-green"
             >
               <div className="relative">
-                <Banner event={event} className="w-full h-80" />
+                <Banner event={event} className="w-full" />
                 <div className="absolute top-4 right-4 w-11 h-11 rounded-xl bg-white/90 flex items-center justify-center text-forest-green">
                   {event.icon}
                 </div>
@@ -164,7 +163,7 @@ export default function Events() {
                 <p className="text-sm text-muted-text leading-relaxed">{event.summary}</p>
               </div>
             </button>
-            <div className="px-6 pb-6 flex flex-col sm:flex-row gap-3">
+            <div className="px-6 pb-6 flex flex-col sm:flex-row gap-3 mt-auto">
               <button
                 type="button"
                 data-analytics-action="event_open"
@@ -219,7 +218,7 @@ export default function Events() {
                 <CloseIcon size={18} />
               </button>
 
-              <Banner event={selected} className="w-full h-72 md:h-[26rem]" />
+              <Banner event={selected} className="w-full max-w-2xl mx-auto md:mt-8 md:rounded-2xl" />
 
               <div className="p-6 md:p-10">
                 <div className="flex items-center gap-4 mb-4">
