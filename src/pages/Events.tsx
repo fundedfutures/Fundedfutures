@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, X as CloseIcon, Music, Music4, Flag, CalendarDays, ImageIcon, Ticket } from 'lucide-react';
+import { ArrowLeft, X as CloseIcon, Music, Music4, CalendarDays, ImageIcon, Ticket, Clock, MapPin, Banknote, AlertCircle } from 'lucide-react';
 import { Button } from '../components/UI';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,6 +13,10 @@ import { Button } from '../components/UI';
 //
 // TICKET LINKS: add a `ticketUrl` to any event and its popup will show a
 // "Buy Tickets" button that opens that link in a new tab.
+//
+// POSTPONED EVENTS: set `postponed: true` and fill in `postponedNotice`.
+// The date and ticket button are replaced by the notice. When a new date is
+// announced, delete `postponed` / `postponedNotice`, set `date`, and re-add `ticketUrl`.
 // ─────────────────────────────────────────────────────────────────────────────
 
 type EventItem = {
@@ -20,8 +24,13 @@ type EventItem = {
   title: string;
   date: string;
   shortDate: string;
+  time?: string; // e.g. '5:00 PM – 8:00 PM'
+  venue?: string;
+  price?: string;
   banner: string; // <-- ADD BANNER IMAGE HERE
   ticketUrl?: string; // <-- ADD TICKET LINK HERE (optional)
+  postponed?: boolean;
+  postponedNotice?: string[];
   icon: React.ReactNode;
   summary: string;
   about: string;
@@ -30,35 +39,31 @@ type EventItem = {
 
 const events: EventItem[] = [
   {
-    id: 'golf-tournament',
-    title: 'Golf Tournament',
-    date: 'November 22',
-    shortDate: 'Nov 22',
-    banner: '', // <-- ADD GOLF TOURNAMENT BANNER HERE
-    icon: <Flag size={22} />,
-    summary: 'A day on the course where every swing helps keep a child in school.',
-    about:
-      'A golf tournament is a friendly competition where players or teams play a round of golf, usually in a group format. Participants pay a registration fee to play, and businesses and individuals can sponsor holes, prizes and refreshments. It is a relaxed way to bring supporters, professionals and community members together for a good cause.',
-    howItHelps:
-      'The money raised from player registrations, sponsorships and donations on the day goes directly toward school fees, uniforms, books and learning materials for the students fundED futures supports across Kenya.',
-  },
-  {
     id: 'waridi-bloom',
     title: 'Waridi Bloom',
-    date: 'December 4',
-    shortDate: 'Dec 4',
+    date: 'Date to be announced',
+    shortDate: 'TBA',
     banner: 'https://i.imgur.com/TGMQy0L.jpeg',
-    ticketUrl: 'https://kenyabuzz.com/events/event/funded-futures-presents-waridi-bloom',
+    // Ticket link removed while the event is postponed
+    postponed: true,
+    postponedNotice: [
+      'Waridi Bloom, originally scheduled for Friday, 4th December 2026, has been postponed until further notice.',
+      'All ticket holders are eligible for a full refund. The Waridi Bloom team will share details on the refund process and timelines.',
+      'This is a postponement, not the end of Waridi Bloom. A new date will be shared once the necessary arrangements have been made.',
+    ],
     icon: <Music size={22} />,
-    summary: 'A night of live music in support of education.',
+    summary: 'Postponed until further notice. Full refunds for all ticket holders.',
     about: 'Waridi Bloom is a live music night presented by fundED futures.',
     howItHelps: 'Ticket sales go toward school fees, uniforms, books and materials for the students we support.',
   },
   {
     id: 'orchestra-concert',
     title: 'Christmas Orchestra Concert',
-    date: 'December 5',
-    shortDate: 'Dec 5',
+    date: 'Sunday, December 6, 2026',
+    shortDate: 'Dec 6',
+    time: '5:00 PM – 8:00 PM',
+    venue: 'Braeside Lavington Auditorium',
+    price: 'KSh 1,500',
     banner: '/christmas-orchestra-concert.jpeg',
     ticketUrl: 'https://kenyabuzz.com/events/event/funded-futures-presents-christman-orchestra-concert',
     icon: <Music4 size={22} />,
@@ -109,7 +114,7 @@ export default function Events() {
           school. Select an event to see more details.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {events.map((event) => (
             <div key={event.id} className="bg-white rounded-3xl border border-gray-100 overflow-hidden hover:border-forest-green/30 transition-colors">
             <button
@@ -123,16 +128,36 @@ export default function Events() {
                 <div className="absolute top-4 right-4 w-11 h-11 rounded-xl bg-white/90 flex items-center justify-center text-forest-green">
                   {event.icon}
                 </div>
+                {event.postponed && (
+                  <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/95 text-red-700 text-xs font-bold">
+                    Postponed
+                  </div>
+                )}
               </div>
               <div className="p-6">
                 <p className="flex items-center gap-2 text-forest-green font-bold text-sm mb-2">
-                  <CalendarDays size={16} /> {event.date}
+                  <CalendarDays size={16} /> {event.postponed ? 'New date to be announced' : event.date}
                 </p>
-                <h2 className="text-2xl font-display font-bold text-deep-slate mb-2">{event.title}</h2>
+                {event.time && (
+                  <p className="flex items-center gap-2 text-muted-text text-sm mb-1">
+                    <Clock size={14} /> {event.time}
+                  </p>
+                )}
+                {event.venue && (
+                  <p className="flex items-center gap-2 text-muted-text text-sm mb-1">
+                    <MapPin size={14} /> {event.venue}
+                  </p>
+                )}
+                {event.price && (
+                  <p className="flex items-center gap-2 text-muted-text text-sm mb-1">
+                    <Banknote size={14} /> Tickets: {event.price}
+                  </p>
+                )}
+                <h2 className="text-2xl font-display font-bold text-deep-slate mt-3 mb-2">{event.title}</h2>
                 <p className="text-sm text-muted-text leading-relaxed">{event.summary}</p>
               </div>
             </button>
-            {event.ticketUrl && (
+            {event.ticketUrl && !event.postponed && (
               <div className="px-6 pb-6">
                 <a
                   href={event.ticketUrl}
@@ -185,10 +210,37 @@ export default function Events() {
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-12 h-12 rounded-xl bg-forest-green text-white flex items-center justify-center">{selected.icon}</div>
                   <p className="flex items-center gap-2 text-forest-green font-bold">
-                    <CalendarDays size={18} /> {selected.date}
+                    <CalendarDays size={18} /> {selected.postponed ? 'Postponed – new date to be announced' : selected.date}
                   </p>
                 </div>
                 <h3 className="text-3xl md:text-4xl font-display font-bold text-deep-slate mb-6">{selected.title}</h3>
+
+                {selected.postponed && selected.postponedNotice && (
+                  <div className="max-w-3xl mb-8 rounded-2xl border border-red-200 bg-red-50 p-5">
+                    <h4 className="flex items-center gap-2 font-bold text-red-800 mb-3">
+                      <AlertCircle size={18} /> Postponement notice
+                    </h4>
+                    <div className="space-y-3">
+                      {selected.postponedNotice.map((line) => (
+                        <p key={line} className="text-deep-slate leading-relaxed">{line}</p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(selected.time || selected.venue || selected.price) && (
+                  <div className="max-w-3xl mb-8 flex flex-col gap-2 text-deep-slate">
+                    {selected.time && (
+                      <p className="flex items-center gap-2"><Clock size={18} className="text-forest-green" /> {selected.time}</p>
+                    )}
+                    {selected.venue && (
+                      <p className="flex items-center gap-2"><MapPin size={18} className="text-forest-green" /> {selected.venue}</p>
+                    )}
+                    {selected.price && (
+                      <p className="flex items-center gap-2"><Banknote size={18} className="text-forest-green" /> Tickets: {selected.price}</p>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-6 max-w-3xl">
                   <div>
@@ -202,7 +254,7 @@ export default function Events() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 mt-10">
-                  {selected.ticketUrl ? (
+                  {selected.postponed ? null : selected.ticketUrl ? (
                     <a
                       href={selected.ticketUrl}
                       target="_blank"
