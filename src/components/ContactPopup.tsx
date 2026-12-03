@@ -1,96 +1,163 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Mail, X, ExternalLink, MessageCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
 
-interface ContactPopupProps {
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyW_4OdK5WiQWNiFH-ITXucyEADPNADl7zIKRUxuM21zRVZyGBqwLjrH8OUt01HDDuY/exec';
+const SUPPORT_EMAIL = 'fundedfuturessupport@gmail.com';
+const MAX_WORDS = 600;
+
+const CATEGORIES = [
+  'IT / website issue',
+  'Volunteering',
+  'Donations',
+  'Partnerships / sponsorship',
+  'Events',
+  'Feedback or complaint',
+  'Something else',
+];
+
+interface Props {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function ContactPopup({ isOpen, onClose }: ContactPopupProps) {
-  const email = 'fundedfuturesorg@gmail.com';
-  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}`;
+const countWords = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+
+export default function ContactPopup({ isOpen, onClose }: Props) {
+  const [step, setStep] = useState(0); // 0 welcome, 1 form, 2 thank you
+  const [category, setCategory] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [reason, setReason] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [rating, setRating] = useState(0);
+  const [ratingSent, setRatingSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  // reset every time it opens
+  useEffect(() => {
+    if (isOpen) {
+      setStep(0); setCategory(''); setName(''); setEmail('');
+      setReason(''); setHoneypot(''); setRating(0);
+      setRatingSent(false); setError(''); setSubmitting(false);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const words = countWords(reason);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const canSubmit = words >= 3 && words <= MAX_WORDS && emailOk && !submitting;
+
+  const post = (payload: object) =>
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors', // Apps Script doesn't return CORS headers
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      await post({
+        type: 'contact',
+        category: category || 'Not specified',
+        name: name.trim(),
+        email: email.trim(),
+        reason: reason.trim(),
+        website: honeypot, // honeypot: real users leave this empty
+      });
+      setStep(2);
+    } catch {
+      setError(`Something went wrong. Please try again or email ${SUPPORT_EMAIL}.`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRating = async (value: number) => {
+    setRating(value);
+    try {
+      await post({ type: 'rating', rating: value, email: email.trim() });
+      setRatingSent(true);
+    } catch { /* rating is optional, fail silently */ }
+  };
+
+  const goHome = () => {
+    onClose();
+    window.location.assign('/');
+  };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-deep-slate/60 backdrop-blur-sm z-[100] cursor-pointer"
-          />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-4 top-4 text-2xl leading-none text-gray-400 hover:text-gray-700"
+        >
+          ×
+        </button>
 
-          {/* Popup Container */}
-          <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-[101] p-6">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-snow w-full max-w-lg rounded-[3rem] p-6 sm:p-10 pointer-events-auto relative max-h-[85dvh] overflow-y-auto overflow-x-hidden border border-frosted-blue/20"
+        {/* STEP 0: Welcome */}
+        {step === 0 && (
+          <div className="py-6 text-center">
+            <h2 className="text-2xl font-bold">Welcome to FundED Futures Support</h2>
+            <p className="mt-3 text-gray-600">May we help you today?</p>
+            <button
+              onClick={() => setStep(1)}
+              className="mt-6 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
             >
-              <button
-                onClick={onClose}
-                aria-label="Close contact" className="absolute top-6 right-6 p-2 hover:bg-frosted-blue/10 rounded-full transition-colors text-muted-text hover:text-deep-slate group"
-              >
-                <X size={24} className="group-hover:rotate-90 transition-transform duration-300" />
-              </button>
-
-              <div className="flex flex-col items-center text-center">
-                <motion.div
-                  initial={{ rotate: -10 }}
-                  animate={{ rotate: 10 }}
-                  transition={{ repeat: Infinity, duration: 2, repeatType: "reverse", ease: "easeInOut" }}
-                  className="w-20 h-20 bg-forest-green/10 rounded-[2rem] flex items-center justify-center text-forest-green mb-8"
-                >
-                  <MessageCircle size={40} />
-                </motion.div>
-
-                <h2 className="text-4xl font-display font-bold text-deep-slate mb-4">
-                  Get in <span className="text-forest-green">Touch</span>
-                </h2>
-                
-                <p className="text-deep-slate/60 mb-10 text-lg leading-relaxed">
-                  Have questions about our programs or want to support our mission? We'd love to hear from you.
-                </p>
-
-                <div className="w-full space-y-4">
-                  <motion.a
-                    href={gmailUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    whileHover={{ opacity: 0.9 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full flex items-center justify-between gap-2 bg-white p-4 sm:p-6 rounded-[2rem] border border-forest-green/10 group hover:border-forest-green/30 transition-all font-medium"
-                  >
-                    <div className="min-w-0 flex items-center gap-2 sm:gap-4">
-                      <div className="shrink-0 w-10 sm:w-12 h-12 bg-forest-green rounded-2xl flex items-center justify-center text-white">
-                        <Mail size={24} />
-                      </div>
-                      <div className="min-w-0 text-left">
-                        <p className="text-xs font-bold uppercase tracking-widest text-muted-text">Direct Email</p>
-                        <p className="text-sm sm:text-lg break-all font-bold text-deep-slate">{email}</p>
-                      </div>
-                    </div>
-                    <ExternalLink size={20} className="shrink-0 text-forest-green/40 group-hover:text-forest-green transition-colors" />
-                  </motion.a>
-                </div>
-
-                <p className="mt-10 text-sm font-bold uppercase tracking-widest text-muted-text/50">
-                  FundED Futures Organization
-                </p>
-              </div>
-
-              {/* Decorative background elements */}
-              <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-forest-green/5 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -top-10 -left-10 w-40 h-40 bg-frosted-blue/10 rounded-full blur-3xl pointer-events-none" />
-            </motion.div>
+              Continue
+            </button>
           </div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-}
+        )}
+
+        {/* STEP 1: Form */}
+        {step === 1 && (
+          <div>
+            <h2 className="text-xl font-bold">What can we help you with?</h2>
+
+            <label className="mt-4 block text-sm font-medium">
+              Topic <span className="text-gray-400">(optional)</span>
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="mt-1 w-full rounded-lg border p-2"
+            >
+              <option value="">Select a topic…</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium">
+                  Name <span className="text-gray-400">(optional)</span>
+                </label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={100}
+                  className="mt-1 w-full rounded-lg border p-2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium">
+                  Email <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  maxLength={150}
+                  className="mt-1 w-full rounded-lg border p-2"
+                />
+              </div>
+            </div>
+
+            {/* honeypot: hidden from humans */}
