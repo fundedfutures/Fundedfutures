@@ -161,3 +161,85 @@ export default function ContactPopup({ isOpen, onClose }: Props) {
             </div>
 
             {/* honeypot: hidden from humans */}
+            <input
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              style={{ position: 'absolute', left: '-9999px', opacity: 0 }}
+              aria-hidden="true"
+            />
+
+            <label className="mt-4 block text-sm font-medium">
+              Reason for contacting us <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={6}
+              placeholder="Tell us what's going on…"
+              className="mt-1 w-full rounded-lg border p-2"
+            />
+            <p className={`mt-1 text-right text-xs ${words > MAX_WORDS ? 'text-red-600' : 'text-gray-500'}`}>
+              {words} / {MAX_WORDS} words
+            </p>
+
+            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+            <button
+              onClick={handleSubmit}
+              disabled={!canSubmit}
+              className="mt-4 w-full rounded-lg bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? 'Sending…' : 'Send message'}
+            </button>
+
+            <p className="mt-3 text-center text-xs text-gray-500">
+              Prefer email?{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+                {SUPPORT_EMAIL}
+              </a>
+            </p>
+          </div>
+        )}
+
+        {/* STEP 2: Thank you + optional rating */}
+        {step === 2 && (
+          <div className="py-4 text-center">
+            <h2 className="text-2xl font-bold">Thank you for contacting us</h2>
+            <p className="mt-3 text-gray-600">
+              We'll get back to you as soon as possible.
+            </p>
+
+            <div className="mt-6">
+              <p className="text-sm font-medium">
+                How was your experience? <span className="text-gray-400">(optional)</span>
+              </p>
+              <div className="mt-2 flex justify-center gap-1">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => handleRating(n)}
+                    aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                    className={`text-3xl ${n <= rating ? 'text-yellow-400' : 'text-gray-300'}`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+              {ratingSent && <p className="mt-1 text-xs text-green-600">Thanks for the feedback!</p>}
+            </div>
+
+            <button
+              onClick={goHome}
+              className="mt-6 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+            >
+              Back to homepage
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
