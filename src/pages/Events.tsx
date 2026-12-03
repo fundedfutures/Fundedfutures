@@ -93,7 +93,14 @@ export default function Events() {
 
   const Banner = ({ event, className }: { event: EventItem; className: string }) =>
     event.banner ? (
-      <img src={event.banner} alt={`${event.title} banner`} className={`${className} object-cover`} referrerPolicy="no-referrer" />
+      <div className={`${className} bg-forest-green/5 flex items-center justify-center`}>
+        <img
+          src={event.banner}
+          alt={`${event.title} banner`}
+          className="max-w-full max-h-full object-contain"
+          referrerPolicy="no-referrer"
+        />
+      </div>
     ) : (
       <div className={`${className} bg-forest-green/10 flex flex-col items-center justify-center text-forest-green/60 gap-2`}>
         <ImageIcon size={32} />
@@ -124,7 +131,7 @@ export default function Events() {
               className="group block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-green"
             >
               <div className="relative">
-                <Banner event={event} className="w-full h-48" />
+                <Banner event={event} className="w-full h-80" />
                 <div className="absolute top-4 right-4 w-11 h-11 rounded-xl bg-white/90 flex items-center justify-center text-forest-green">
                   {event.icon}
                 </div>
@@ -157,8 +164,16 @@ export default function Events() {
                 <p className="text-sm text-muted-text leading-relaxed">{event.summary}</p>
               </div>
             </button>
-            {event.ticketUrl && !event.postponed && (
-              <div className="px-6 pb-6">
+            <div className="px-6 pb-6 flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                data-analytics-action="event_open"
+                onClick={() => setSelected(event)}
+                className="inline-flex items-center justify-center w-full px-6 py-3 rounded-full border-2 border-forest-green text-forest-green font-bold hover:bg-forest-green/5 transition-colors"
+              >
+                Learn More Details
+              </button>
+              {event.ticketUrl && !event.postponed && (
                 <a
                   href={event.ticketUrl}
                   target="_blank"
@@ -166,10 +181,10 @@ export default function Events() {
                   data-analytics-action="event_buy_tickets"
                   className="inline-flex items-center justify-center gap-2 w-full px-6 py-3 rounded-full bg-forest-green text-white font-bold hover:opacity-90 transition-opacity"
                 >
-                  <Ticket size={18} /> Buy Tickets
+                  <Ticket size={18} /> Buy a Ticket
                 </a>
-              </div>
-            )}
+              )}
+            </div>
             </div>
           ))}
         </div>
@@ -204,7 +219,7 @@ export default function Events() {
                 <CloseIcon size={18} />
               </button>
 
-              <Banner event={selected} className="w-full h-56 md:h-72" />
+              <Banner event={selected} className="w-full h-72 md:h-[26rem]" />
 
               <div className="p-6 md:p-10">
                 <div className="flex items-center gap-4 mb-4">
@@ -262,7 +277,7 @@ export default function Events() {
                       data-analytics-action="event_buy_tickets"
                       className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3 rounded-full bg-forest-green text-white font-bold hover:opacity-90 transition-opacity"
                     >
-                      <Ticket size={18} /> Buy Tickets
+                      <Ticket size={18} /> Buy a Ticket
                     </a>
                   ) : (
                     <Button variant="primary" className="w-full sm:w-auto px-8" onClick={() => navigate('/donate')}>
